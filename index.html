@@ -1,0 +1,999 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KINGDOMS - The English Battle</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111722;color:#f5e8ce;font-family:Georgia,serif}
+button{font-family:inherit;cursor:pointer}
+header{background:linear-gradient(90deg,#253b56,#151c29,#542c2b);border-bottom:3px solid #ad8548;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{font-size:25px;letter-spacing:4px;color:#f2ca7c;font-weight:bold}
+.logo small{display:block;font-size:10px;letter-spacing:3px;color:#c8bda7;margin-top:3px}
+#timer{font-size:29px;color:#ffe5a9;font-weight:bold}
+main{max-width:1350px;margin:auto;padding:12px}
+.hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:10px}
+.panel{background:linear-gradient(145deg,#303c50,#1c2431);border:1px solid #8b7048;border-radius:7px;padding:10px}
+.panel h3{font-size:12px;letter-spacing:1px;color:#eac77f;margin:0 0 8px}
+.stat{font-size:12px;display:flex;justify-content:space-between;margin:4px 0}
+.bar{height:8px;background:#111722;border-radius:8px;overflow:hidden;margin-top:5px}
+.bar div{height:100%;transition:width .2s}
+#bluebar{background:#5eafea}
+#redbar{background:#e66f66}
+#nestbar{background:#b68bda}
+canvas{width:100%;display:block;border:3px solid #947344;border-radius:5px;background:#344451;box-shadow:0 8px 24px #0008}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:13px;font-size:11px;color:#c9c1b4;padding:9px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.quiz{background:linear-gradient(145deg,#303c50,#1b2330);border:2px solid #a1814c;border-radius:9px;padding:14px;margin-top:8px}
+.quizhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gold{color:#f1ca7e;font-size:12px;letter-spacing:1px}
+#question{font-size:clamp(17px,2.4vw,24px);margin:14px 0;line-height:1.4;min-height:35px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.answer{background:linear-gradient(#48566b,#2b374a);color:#fff0d5;border:1px solid #88734e;border-radius:6px;text-align:left;padding:12px;font-size:14px;min-height:48px}
+.answer:hover:not(:disabled){background:#5a718e;border-color:#f4d18d}
+.answer:disabled{cursor:default;opacity:.8}
+.answer.correct{background:#286c4c;border-color:#8be3a9}
+.answer.wrong{background:#873c3c;border-color:#ff9999}
+#feedback{min-height:25px;font-size:13px;padding-top:9px;color:#e9d6af}
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
+.control{background:#39485c;border:1px solid #987b4e;color:#f8e8c8;border-radius:5px;padding:10px 14px}
+.control:hover{background:#526681}
+.control.danger{background:#733c38}
+.control:disabled{opacity:.4;cursor:not-allowed}
+.note{font-size:11px;color:#aaa;padding:8px 2px;line-height:1.5}
+.overlay{position:fixed;inset:0;background:#080c14df;display:flex;align-items:center;justify-content:center;padding:15px;z-index:5}
+.modal{width:min(520px,100%);background:linear-gradient(145deg,#344258,#1a2230);border:2px solid #c39b5c;border-radius:12px;padding:25px;text-align:center;box-shadow:0 10px 50px #000}
+.modal h1{color:#f2ce83;letter-spacing:3px}
+.modal p{line-height:1.6;color:#e2d6bf}
+.modal button{margin:6px}
+.special-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.special{background:#34455b;border:1px solid #b08a54;color:#fff0d5;padding:13px;border-radius:7px;line-height:1.5}
+.special:hover{background:#526b86}
+.special b{display:block;color:#f4cf83}
+#result{line-height:1.8;text-align:left}
+.hidden{display:none!important}
+@media(max-width:600px){
+ header{padding:10px}
+ .logo{font-size:19px}
+ .hud{gap:5px}
+ .panel{padding:7px}
+ .panel h3{font-size:10px}
+ .stat{font-size:10px}
+ .answers{gap:6px}
+ .answer{padding:9px;font-size:12px}
+ .quiz{padding:10px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">KINGDOMS<small>THE ENGLISH BATTLE</small></div>
+ <div style="text-align:center">
+  <div class="gold">BATTLE TIME</div>
+  <div id="timer">03:00</div>
+ </div>
+ <div style="text-align:right;font-size:11px;color:#e7c98d">PLAYER VS PLAYER<br>CLASSROOM EDITION</div>
+</header>
+
+<main>
+ <section class="hud">
+  <div class="panel">
+   <h3 style="color:#77bafa">BLUE KINGDOM · PLAYER 1</h3>
+   <div class="stat"><span>Castle HP</span><b id="bluehp">100</b></div>
+   <div class="bar"><div id="bluebar" style="width:100%"></div></div>
+   <div class="stat"><span>Monsters defeated</span><b id="bluekills">0</b></div>
+   <div class="stat"><span>Enemy castle damage</span><b id="bluedamage">0</b></div>
+   <div class="stat"><span>Units deployed</span><b id="blueunits">0</b></div>
+  </div>
+  <div class="panel">
+   <h3 style="color:#d6a8ee">MONSTER NEST</h3>
+   <div class="stat"><span>Monster population</span><b id="monsterCount">0</b></div>
+   <div class="stat"><span>Spawn rate</span><b>Every 4 seconds</b></div>
+   <div class="stat"><span>Monster ratio</span><b>4 : 3 : 2 : 1</b></div>
+   <div class="stat"><span>Boss eagle event</span><b id="eagleStatus">Waiting</b></div>
+   <div class="bar"><div id="nestbar" style="width:100%"></div></div>
+  </div>
+  <div class="panel">
+   <h3 style="color:#f28d83">RED KINGDOM · PLAYER 2</h3>
+   <div class="stat"><span>Castle HP</span><b id="redhp">100</b></div>
+   <div class="bar"><div id="redbar" style="width:100%"></div></div>
+   <div class="stat"><span>Monsters defeated</span><b id="redkills">0</b></div>
+   <div class="stat"><span>Enemy castle damage</span><b id="reddamage">0</b></div>
+   <div class="stat"><span>Units deployed</span><b id="redunits">0</b></div>
+  </div>
+ </section>
+
+ <canvas id="battle" width="1100" height="430"></canvas>
+ <div class="legend">
+  <span><i class="dot" style="background:#63b5fa"></i>Blue army</span>
+  <span><i class="dot" style="background:#e87970"></i>Red army</span>
+  <span>⚔ Warriors</span><span>🏹 Archers</span>
+  <span>♞ Knights</span><span>💣 Bombers</span>
+  <span>🧙 Mages</span><span>👹 Monsters</span>
+ </div>
+
+ <div class="quiz">
+  <div class="quizhead">
+   <span class="gold" id="turnLabel">PLAYER 1 · BLUE KINGDOM</span>
+   <span class="gold" id="streak">Correct streak: 0</span>
+  </div>
+  <div id="question">Press START BATTLE to begin!</div>
+  <div class="answers" id="answers">
+   <button class="answer" disabled>Answer A</button>
+   <button class="answer" disabled>Answer B</button>
+   <button class="answer" disabled>Answer C</button>
+   <button class="answer" disabled>Answer D</button>
+  </div>
+  <div id="feedback">Take turns. Every correct answer helps your kingdom!</div>
+ </div>
+
+ <div class="controls">
+  <button class="control" id="startBtn" onclick="startGame()">⚔ START BATTLE</button>
+  <button class="control" id="clearBtn" onclick="clearCastle()" disabled>🛡 CASTLE SPECIAL: CLEAR GATE</button>
+  <button class="control" onclick="toggleSound()">♪ MUSIC: <span id="musicLabel">OFF</span></button>
+  <button class="control danger" onclick="restartGame()">↻ RESTART</button>
+ </div>
+ <div class="note">
+  Each player answers during their own turn. A correct answer deploys a unit according to that player's personal streak. A wrong answer resets the streak. Five consecutive correct answers unlock a special deployment choice. Castle clearing is a one-time ability for each kingdom.
+ </div>
+</main>
+
+<div class="overlay" id="startOverlay">
+ <div class="modal">
+  <h1>KINGDOMS</h1>
+  <p>THE ENGLISH BATTLE</p>
+  <p>Two kingdoms. One monster nest. Three minutes to victory.</p>
+  <p><b style="color:#8bc9ff">PLAYER 1:</b> Blue Kingdom<br>
+  <b style="color:#ff9c91">PLAYER 2:</b> Red Kingdom</p>
+  <p>Answer English questions correctly to recruit stronger soldiers. Protect your castle and defeat the monsters!</p>
+  <button class="control" onclick="startGame()">START THE BATTLE</button>
+ </div>
+</div>
+
+<div class="overlay hidden" id="specialOverlay">
+ <div class="modal">
+  <h1>SPECIAL RECRUITMENT</h1>
+  <p id="specialPlayer">PLAYER 1</p>
+  <p>Choose ONE special reward for five consecutive correct answers.</p>
+  <div class="special-grid">
+   <button class="special" onclick="chooseSpecial('elite')"><b>⚔ ELITE WARRIOR</b>HP 10 · Attack 4</button>
+   <button class="special" onclick="chooseSpecial('mage')"><b>🧙 MAGE</b>Area magic damage</button>
+   <button class="special" onclick="chooseSpecial('shield')"><b>🛡 CASTLE SHIELD</b>Reduces incoming damage</button>
+   <button class="special" onclick="chooseSpecial('cannon')"><b>🏰 CASTLE CANNON</b>2 damage · Range 6</button>
+  </div>
+ </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+ <div class="modal">
+  <h1>BATTLE RESULTS</h1>
+  <div id="result"></div>
+  <button class="control" onclick="restartGame()">PLAY AGAIN</button>
+ </div>
+</div>
+
+<audio id="music" loop src="assets/battle-theme.mp3"></audio>
+
+<script>
+"use strict";
+
+// =====================================
+// CONFIGURATION
+// =====================================
+const W=1100,H=430;
+const canvas=document.getElementById("battle");
+const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+
+const UNIT={
+ warrior:{name:"Warrior",hp:5,atk:1,speed:.62,range:29,rate:900,color:"#6ab8ef",icon:"⚔"},
+ archer:{name:"Archer",hp:4,atk:1,speed:.30,range:150,rate:1100,color:"#85d2ef",icon:"🏹"},
+ knight:{name:"Knight",hp:9,atk:2,speed:1.05,range:32,rate:560,color:"#a9d5f5",icon:"♞"},
+ bomber:{name:"Bomber",hp:5,atk:2,speed:.40,range:45,rate:1500,color:"#f4bb66",icon:"💣"},
+ elite:{name:"Elite Warrior",hp:10,atk:4,speed:.68,range:34,rate:750,color:"#f5d36b",icon:"★"},
+ mage:{name:"Mage",hp:5,atk:2,speed:.36,range:165,rate:1250,color:"#c49bfa",icon:"✦"}
+};
+
+const MONSTER={
+ basic:{name:"Basic",hp:4,atk:1,speed:.38,range:27,rate:1100,color:"#a7b0a3",icon:"👹"},
+ archer:{name:"Archer",hp:3,atk:1,speed:.17,range:125,rate:1300,color:"#dfae73",icon:"🏹"},
+ shadow:{name:"Shadow",hp:4,atk:2,speed:.72,range:28,rate:800,color:"#aa83cb",icon:"👤"},
+ giant:{name:"Giant",hp:15,atk:3,speed:.19,range:38,rate:1600,color:"#b57e68",icon:"👾"}
+};
+
+let players,units,monsters,projectiles,particles;
+let started=false,ended=false;
+let timeLeft=180,lastTime=0;
+let spawnTimer=0,eagleTimer=0,gameClock=0;
+let activePlayer=0,pendingSpecial=false;
+let nestHealth=100;
+let soundOn=false;
+let audioContext=null;
+let currentQuestion=null;
+let questionLocked=false;
+let lastEagleMessage=0;
+
+// =====================================
+// GAME RESET
+// =====================================
+function resetData(){
+ players=[
+  {name:"BLUE KINGDOM",hp:100,kills:0,damage:0,deployed:0,
+   streak:0,cleared:false,shield:false,cannon:false,cannonTimer:0},
+  {name:"RED KINGDOM",hp:100,kills:0,damage:0,deployed:0,
+   streak:0,cleared:false,shield:false,cannon:false,cannonTimer:0}
+ ];
+ units=[];monsters=[];projectiles=[];particles=[];
+ started=false;ended=false;timeLeft=180;
+ spawnTimer=0;eagleTimer=0;gameClock=0;
+ activePlayer=0;pendingSpecial=false;
+ nestHealth=100;questionLocked=false;
+ lastEagleMessage=0;
+ updateHUD();
+ draw();
+}
+
+function restartGame(){
+ $("startOverlay").classList.remove("hidden");
+ $("specialOverlay").classList.add("hidden");
+ $("endOverlay").classList.add("hidden");
+ $("feedback").textContent="Take turns answering English questions!";
+ $("question").textContent="Press START BATTLE to begin!";
+ $("startBtn").disabled=false;
+ resetData();
+}
+
+function startGame(){
+ if(started)return;
+ $("startOverlay").classList.add("hidden");
+ $("endOverlay").classList.add("hidden");
+ started=true;
+ lastTime=performance.now();
+ nextQuestion();
+ requestAnimationFrame(loop);
+}
+
+// =====================================
+// ENGLISH QUESTION BANK
+// =====================================
+const BANK=[
+ ["She is very ______. She always tells the truth.","honest","lazy","rude","careless"],
+ ["He feels ______ because he has an important exam tomorrow.","nervous","delicious","empty","ancient"],
+ ["The new library is very ______. It has many useful books.","convenient","dangerous","thirsty","broken"],
+ ["My little brother is ______. He always wants to know how things work.","curious","terrible","sleepy","expensive"],
+ ["The road was ______ after the heavy rain.","slippery","friendly","healthy","famous"],
+ ["This problem is difficult, but I will ______ it.","deal with","look after","give up","take off"],
+ ["Please ______ the lights before you leave.","turn off","look for","get along","put on"],
+ ["I need to ______ my homework before dinner.","finish","borrow","invite","protect"],
+ ["We should ______ our grandparents more often.","visit","invent","repair","discover"],
+ ["The children are excited about the trip. They can't ______!","wait","fall","believe","carry"],
+ ["She is good ______ solving difficult problems.","at","on","for","with"],
+ ["He is interested ______ learning about space.","in","at","of","to"],
+ ["The train was late, so we had to ______ the bus.","take","do","make","bring"],
+ ["Please ______ your friend when he needs help.","support","avoid","waste","cancel"],
+ ["I accidentally ______ my phone at home.","left","caught","built","won"],
+ ["The film was so ______ that everyone laughed.","amusing","ordinary","silent","harmful"],
+ ["We must ______ the rules in the classroom.","follow","miss","drop","hide"],
+ ["She finally ______ her fear of speaking English.","overcame","borrowed","invented","refused"],
+ ["Don't ______ your time on things that don't matter.","waste","save","earn","spend"],
+ ["He is ______ enough to carry the heavy box.","strong","narrow","soft","weak"],
+ ["The teacher asked us to ______ the story in our own words.","describe","destroy","prevent","compare"],
+ ["I usually ______ with my classmates very well.","get along","give away","look up","run out"],
+ ["We need to ______ a plan before we start.","come up with","look down on","get rid of","run away"],
+ ["The weather is ______ today, so let's go outside.","pleasant","awful","crowded","formal"],
+ ["My sister is very ______. She can make friends easily.","outgoing","selfish","anxious","careless"],
+ ["Please ______ your shoes before entering the room.","take off","put away","look after","turn down"],
+ ["He ______ the competition because he practised every day.","won","lost","missed","refused"],
+ ["This bag is too ______. I can't carry it.","heavy","tiny","shallow","smooth"],
+ ["We should ______ the environment by saving water.","protect","pollute","damage","ignore"],
+ ["She ______ an old friend while shopping yesterday.","ran into","looked after","gave up","turned on"],
+ ["The instructions are clear and ______ to follow.","easy","impossible","harmful","unusual"],
+ ["I can't find my keys. Can you help me ______ them?","look for","look after","turn into","take after"],
+ ["He was ______ when he heard the good news.","delighted","disappointed","confused","frightened"],
+ ["Please ______ the information carefully before answering.","check","throw","hide","lend"],
+ ["They decided to ______ the meeting until Friday.","put off","take up","get over","look into"],
+ ["This is a ______ opportunity. Don't miss it.","valuable","empty","weak","ordinary"],
+ ["The two friends always ______ each other.","depend on","laugh at","run out","look up"],
+ ["We need to ______ the problem together.","work out","take off","give away","put on"],
+ ["The museum is ______ because it is closed today.","unavailable","comfortable","successful","crowded"],
+ ["He is ______ of his younger sister when their parents are away.","in charge","afraid","tired","proud"],
+ ["Please ______ your answer with an example.","explain","forget","cancel","refuse"],
+ ["I was ______ to hear that she had passed the exam.","relieved","angry","boring","lonely"],
+ ["We should ______ new ideas instead of copying others.","come up with","give up","take away","put down"],
+ ["She ______ the invitation because she was busy.","turned down","looked up","got over","ran out"],
+ ["The mountain view was absolutely ______.","amazing","ordinary","narrow","boring"],
+ ["He needs to ______ his younger brother after school.","look after","look for","look up","look into"],
+ ["I don't ______ with his opinion, but I respect it.","agree","depend","belong","believe"],
+ ["The team worked hard and finally ______ their goal.","achieved","avoided","borrowed","forgot"],
+ ["You should ______ your mistakes and learn from them.","learn from","run into","take off","give away"],
+ ["She was ______ when she discovered the surprise party.","surprised","ordinary","patient","comfortable"]
+];
+
+let questionNumber=0;
+
+function makeQuestion(){
+ const row=BANK[Math.floor(Math.random()*BANK.length)];
+ const correct=row[1];
+ let choices=row.slice(1);
+ // Shuffle choices without changing the correct answer.
+ choices=choices.sort(()=>Math.random()-.5);
+ return {prompt:row[0],choices,correct};
+}
+
+function nextQuestion(){
+ if(!started||ended||pendingSpecial)return;
+ currentQuestion=makeQuestion();
+ questionLocked=false;
+ $("turnLabel").textContent="PLAYER "+(activePlayer+1)+" · "+players[activePlayer].name;
+ $("streak").textContent="Correct streak: "+players[activePlayer].streak;
+ $("question").textContent=currentQuestion.prompt;
+ $("feedback").textContent="Choose the correct answer!";
+ const box=$("answers");
+ box.innerHTML="";
+ currentQuestion.choices.forEach((answer,index)=>{
+  const btn=document.createElement("button");
+  btn.className="answer";
+  btn.textContent=String.fromCharCode(65+index)+". "+answer;
+  btn.onclick=()=>answerQuestion(answer,btn);
+  box.appendChild(btn);
+ });
+ updateHUD();
+}
+
+function answerQuestion(answer,button){
+ if(!started||ended||questionLocked||pendingSpecial)return;
+ questionLocked=true;
+ const p=players[activePlayer];
+ const correct=answer===currentQuestion.correct;
+ const buttons=[...$("answers").children];
+
+ buttons.forEach(b=>{
+  b.disabled=true;
+  if(b.textContent.slice(3)===currentQuestion.correct)b.classList.add("correct");
+ });
+ if(!correct)button.classList.add("wrong");
+
+ if(correct){
+  p.streak++;
+  $("feedback").textContent="✓ Correct! "+currentQuestion.correct+" — Your army is growing!";
+  playTone(650,.09);
+  if(p.streak===1)deploy("warrior");
+  else if(p.streak===2)deploy("archer");
+  else if(p.streak===3)deploy("knight");
+  else if(p.streak===4)deploy("bomber");
+  else if(p.streak>=5){
+   pendingSpecial=true;
+   $("specialPlayer").textContent="PLAYER "+(activePlayer+1)+" · "+p.name;
+   $("specialOverlay").classList.remove("hidden");
+   $("feedback").textContent="Five correct answers! Choose your special reward.";
+   updateHUD();
+   return;
+  }
+ }else{
+  p.streak=0;
+  $("feedback").textContent="✗ Not quite! Correct answer: "+currentQuestion.correct+". Streak reset.";
+  playTone(180,.15);
+ }
+ $("streak").textContent="Correct streak: "+p.streak;
+ updateHUD();
+
+ // Alternate players after each completed question.
+ setTimeout(()=>{
+  if(!started||ended||pendingSpecial)return;
+  activePlayer=1-activePlayer;
+  nextQuestion();
+ },1050);
+}
+
+// =====================================
+// UNIT DEPLOYMENT
+// =====================================
+function deploy(type){
+ const p=players[activePlayer];
+ const s=UNIT[type];
+ const x=activePlayer===0?145:955;
+ const y=285+Math.random()*25;
+ units.push({
+  side:activePlayer,type,
+  x,y,hp:s.hp,maxHp:s.hp,
+  atk:s.atk,speed:s.speed,range:s.range,
+  rate:s.rate,lastAttack:0,
+  dead:false
+ });
+ p.deployed++;
+ burst(x,y,s.color,10);
+ updateHUD();
+}
+
+function chooseSpecial(type){
+ if(!pendingSpecial||ended)return;
+ const p=players[activePlayer];
+
+ if(type==="elite"||type==="mage"){
+  deploy(type);
+ }else if(type==="shield"){
+  p.shield=true;
+  $("feedback").textContent="Castle Shield activated! Incoming damage reduced by 40%.";
+ }else if(type==="cannon"){
+  p.cannon=true;
+  $("feedback").textContent="Castle Cannon activated! It will defend your kingdom.";
+ }
+ p.streak=0;
+ pendingSpecial=false;
+ $("specialOverlay").classList.add("hidden");
+ activePlayer=1-activePlayer;
+ nextQuestion();
+}
+
+// =====================================
+// MONSTER SPAWNING: 4:3:2:1
+// =====================================
+function spawnMonster(){
+ const roll=Math.random()*10;
+ let type=roll<4?"basic":roll<7?"archer":roll<9?"shadow":"giant";
+ const s=MONSTER[type];
+ // Monsters emerge from the central nest.
+ const target=Math.random()<.5?0:1;
+ monsters.push({
+  type,target,x:550+(Math.random()-.5)*25,
+  y:270+Math.random()*35,
+  hp:s.hp,maxHp:s.hp,atk:s.atk,
+  speed:s.speed,range:s.range,rate:s.rate,
+  lastAttack:0,dead:false
+ });
+ burst(550,280,s.color,8);
+}
+
+// =====================================
+// COMBAT SYSTEM
+// =====================================
+function damageCastle(side,amount){
+ const p=players[side];
+ const actual=amount*(p.shield?.6:1);
+ p.hp=Math.max(0,p.hp-actual);
+ burst(side===0?75:1025,280,"#e6a05a",7);
+ if(p.hp<=0)endGame();
+}
+
+function attackUnit(unit,target,now){
+ if(now-unit.lastAttack<unit.rate)return;
+ unit.lastAttack=now;
+
+ if(unit.type==="bomber"||unit.type==="mage"){
+  const radius=unit.type==="mage"?95:72;
+  const damage=unit.type==="mage"?unit.atk:unit.atk*1.5;
+  for(const m of monsters){
+   if(!m.dead&&Math.abs(m.x-target.x)<radius){
+    hitMonster(m,damage,unit.side);
+   }
+  }
+  burst(target.x,target.y,unit.type==="mage"?"#b78aff":"#ffb45e",18);
+ }else{
+  const projectileColor=unit.type==="archer"?"#a9e5ff":
+   unit.type==="elite"?"#ffe17b":"#f4d18a";
+  projectiles.push({
+   x:unit.x,y:unit.y-8,
+   targetX:target.x,targetY:target.y,
+   speed:6,damage:unit.atk,
+   side:unit.side,color:projectileColor,
+   target
+  });
+  if(unit.range<=35)hitMonster(target,unit.atk,unit.side);
+ }
+}
+
+function hitMonster(m,damage,side){
+ if(m.dead)return;
+ m.hp-=damage;
+ burst(m.x,m.y,"#f4b37d",3);
+ if(m.hp<=0){
+  m.dead=true;
+  players[side].kills++;
+  burst(m.x,m.y,"#f1d08b",12);
+ }
+}
+
+function updateUnits(now,dt){
+ for(const u of units){
+  if(u.dead)continue;
+  const dir=u.side===0?1:-1;
+  const ownHalf=m=>u.side===0?m.x<550:m.x>550;
+
+  // Priority 1: monsters threatening this kingdom.
+  let targets=monsters.filter(m=>!m.dead&&ownHalf(m));
+  targets.sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x));
+  let target=targets[0]||null;
+
+  if(target){
+   const distance=Math.abs(target.x-u.x);
+   if(distance<=u.range){
+    attackUnit(u,target,now);
+   }else{
+    u.x+=dir*u.speed*dt*.06;
+   }
+  }else{
+   // Priority 2: enemy units.
+   const enemies=units.filter(e=>!e.dead&&e.side!==u.side);
+   enemies.sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x));
+   const enemy=enemies[0];
+
+   if(enemy&&Math.abs(enemy.x-u.x)<170){
+    if(Math.abs(enemy.x-u.x)<=u.range){
+     if(now-u.lastAttack>=u.rate){
+      u.lastAttack=now;
+      enemy.hp-=u.atk;
+      burst(enemy.x,enemy.y,"#fff1c3",3);
+      if(enemy.hp<=0)enemy.dead=true;
+     }
+    }else u.x+=dir*u.speed*dt*.06;
+   }else{
+    // Priority 3: advance towards the enemy castle.
+    const enemyCastle=u.side===0?1025:75;
+    if(Math.abs(enemyCastle-u.x)>35){
+     u.x+=dir*u.speed*dt*.06;
+    }else{
+     if(now-u.lastAttack>=u.rate){
+      u.lastAttack=now;
+      const damage=u.atk;
+      const enemySide=1-u.side;
+      players[u.side].damage+=damage;
+      damageCastle(enemySide,damage);
+     }
+    }
+   }
+  }
+ }
+ units=units.filter(u=>!u.dead&&u.hp>0&&u.x>-30&&u.x<W+30);
+}
+
+function updateMonsters(now,dt){
+ for(const m of monsters){
+  if(m.dead)continue;
+  const targetSide=m.target;
+  const dir=targetSide===0?-1:1;
+  const gate=targetSide===0?105:995;
+
+  // Monsters attack the closest defending unit first.
+  const defenders=units.filter(u=>!u.dead&&u.side===targetSide);
+  defenders.sort((a,b)=>Math.abs(a.x-m.x)-Math.abs(b.x-m.x));
+  const nearest=defenders[0];
+  const distance=nearest?Math.abs(nearest.x-m.x):Infinity;
+
+  if(nearest&&distance<=m.range+10){
+   if(now-m.lastAttack>=m.rate){
+    m.lastAttack=now;
+    nearest.hp-=m.atk;
+    burst(nearest.x,nearest.y,"#df8068",4);
+    if(nearest.hp<=0)nearest.dead=true;
+   }
+  }else if(m.type==="archer"&&nearest&&distance<140){
+   if(now-m.lastAttack>=m.rate){
+    m.lastAttack=now;
+    projectiles.push({
+     x:m.x,y:m.y-10,targetX:nearest.x,targetY:nearest.y,
+     speed:5,damage:m.atk,side:-1,color:"#f0b37a",target:nearest
+    });
+   }
+  }else{
+   const gap=Math.abs(m.x-gate);
+   if(gap>m.range){
+    m.x+=dir*m.speed*dt*.06;
+   }else if(now-m.lastAttack>=m.rate){
+    m.lastAttack=now;
+    damageCastle(targetSide,m.atk);
+   }
+  }
+ }
+ monsters=monsters.filter(m=>!m.dead&&m.hp>0);
+}
+
+function updateProjectiles(dt){
+ for(const p of projectiles){
+  if(p.dead)continue;
+  const target=p.target;
+  if(target&&target.dead){p.dead=true;continue;}
+  if(target&&target.hp<=0){p.dead=true;continue;}
+
+  const tx=target?target.x:p.targetX;
+  const ty=target?target.y:p.targetY;
+  const dx=tx-p.x,dy=ty-p.y;
+  const d=Math.hypot(dx,dy);
+  const step=p.speed*dt*.06;
+
+  if(d<step+7){
+   if(target){
+    if("type" in target&&MONSTER[target.type]){
+     hitMonster(target,p.damage,p.side);
+    }else{
+     target.hp-=p.damage;
+     if(target.hp<=0)target.dead=true;
+    }
+   }
+   p.dead=true;
+  }else{
+   p.x+=dx/d*step;
+   p.y+=dy/d*step;
+  }
+ }
+ projectiles=projectiles.filter(p=>!p.dead);
+}
+
+// =====================================
+// CASTLE CANNON
+// =====================================
+function updateCannons(now){
+ players.forEach((p,side)=>{
+  if(!p.cannon)return;
+  if(now-p.cannonTimer<1000)return;
+  const targets=monsters.filter(m=>!m.dead&&
+   (side===0?m.x<550:m.x>550));
+  if(!targets.length)return;
+  targets.sort((a,b)=>Math.abs(a.x-(side===0?75:1025))-Math.abs(b.x-(side===0?75:1025)));
+  const m=targets[0];
+  if(Math.abs(m.x-(side===0?75:1025))>360)return;
+  p.cannonTimer=now;
+  hitMonster(m,2,side);
+  burst(m.x,m.y,"#f6d17b",8);
+ });
+}
+
+// =====================================
+// CASTLE SPECIAL ABILITY
+// =====================================
+function clearCastle(){
+ if(!started||ended)return;
+ const p=players[activePlayer];
+ if(p.cleared)return;
+ p.cleared=true;
+ let count=0;
+ monsters.forEach(m=>{
+  const inFront=activePlayer===0?m.x<550:m.x>550;
+  if(inFront){
+   m.dead=true;
+   count++;
+   burst(m.x,m.y,"#e8d08c",14);
+   p.kills++;
+  }
+ });
+ $("feedback").textContent="Castle power activated! "+count+" monsters cleared!";
+ $("clearBtn").disabled=true;
+ updateHUD();
+}
+
+// =====================================
+// EAGLE BOSS EVENT
+// =====================================
+function eagleEvent(){
+ for(let side=0;side<2;side++){
+  const eligible=units.filter(u=>u.side===side&&
+   !u.dead&&u.type!=="mage"&&u.type!=="elite");
+  if(eligible.length){
+   const victim=eligible[Math.floor(Math.random()*eligible.length)];
+   victim.dead=true;
+   burst(victim.x,victim.y,"#d5e8f2",18);
+  }
+ }
+ lastEagleMessage=gameClock;
+ $("eagleStatus").textContent="Eagle attack!";
+ $("feedback").textContent="🦅 MONSTER BOSS! An eagle has carried away one eligible unit from each kingdom!";
+ setTimeout(()=>{
+  if(started&&!ended)$("eagleStatus").textContent="Waiting";
+ },2500);
+}
+
+// =====================================
+// VISUAL EFFECTS
+// =====================================
+function burst(x,y,color,count){
+ for(let i=0;i<count;i++){
+  particles.push({
+   x,y,
+   vx:(Math.random()-.5)*3,
+   vy:(Math.random()-.5)*3,
+   life:300+Math.random()*450,
+   max:750,color
+  });
+ }
+}
+
+function updateParticles(dt){
+ for(const p of particles){
+  p.x+=p.vx*dt*.06;
+  p.y+=p.vy*dt*.06;
+  p.life-=dt;
+ }
+ particles=particles.filter(p=>p.life>0);
+}
+
+function drawBackground(){
+ const sky=ctx.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,"#435b70");
+ sky.addColorStop(.6,"#71836f");
+ sky.addColorStop(1,"#343a32");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+
+ // Distant mountains.
+ ctx.fillStyle="#34434c";
+ ctx.beginPath();ctx.moveTo(0,220);
+ for(let x=0;x<=W;x+=100){
+  ctx.lineTo(x,120+Math.sin(x*.015)*45);
+ }
+ ctx.lineTo(W,240);ctx.closePath();ctx.fill();
+
+ // Background hills.
+ ctx.fillStyle="#405746";
+ ctx.beginPath();ctx.moveTo(0,235);
+ ctx.quadraticCurveTo(260,155,500,235);
+ ctx.quadraticCurveTo(820,160,1100,230);
+ ctx.lineTo(1100,430);ctx.lineTo(0,430);ctx.fill();
+
+ // Ground.
+ ctx.fillStyle="#55533b";
+ ctx.fillRect(0,315,W,115);
+ ctx.fillStyle="#77704c";
+ for(let i=0;i<100;i++){
+  const x=(i*137)%W,y=330+(i*53)%95;
+  ctx.fillRect(x,y,2,2);
+ }
+ // Battlefield line.
+ ctx.strokeStyle="#aa9565";
+ ctx.setLineDash([8,10]);ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(550,170);ctx.lineTo(550,390);ctx.stroke();
+ ctx.setLineDash([]);
+
+ // Monster nest.
+ ctx.fillStyle="#292331";
+ ctx.beginPath();ctx.ellipse(550,292,48,24,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#9d6d9e";ctx.lineWidth=4;ctx.stroke();
+ ctx.fillStyle="#b36bd3";
+ ctx.beginPath();ctx.arc(550,276,13,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#e3b7ff";
+ ctx.beginPath();ctx.arc(550,276,5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#e5d5b2";ctx.font="12px Georgia";
+ ctx.textAlign="center";ctx.fillText("MONSTER NEST",550,340);
+}
+
+function drawCastle(x,side,hp){
+ const blue=side===0;
+ const color=blue?"#5599cb":"#b95650";
+ const dark=blue?"#315477":"#743a3b";
+ ctx.fillStyle=dark;
+ ctx.fillRect(x-35,225,70,115);
+ ctx.fillStyle=color;
+ ctx.fillRect(x-42,205,84,27);
+ ctx.fillRect(x-37,180,24,40);
+ ctx.fillRect(x+13,180,24,40);
+ ctx.fillStyle="#e0c28b";
+ for(let i=0;i<5;i++)ctx.fillRect(x-35+i*17,205,8,9);
+ ctx.fillStyle="#222431";
+ ctx.fillRect(x-12,285,24,55);
+ ctx.fillStyle="#e8d3a2";
+ ctx.font="bold 12px Georgia";ctx.textAlign="center";
+ ctx.fillText(blue?"BLUE":"RED",x,170);
+ ctx.fillStyle="#141923";ctx.fillRect(x-39,350,78,7);
+ ctx.fillStyle=blue?"#62b8fa":"#ed7569";
+ ctx.fillRect(x-39,350,78*Math.max(0,hp)/100,7);
+ if(players[side].shield){
+  ctx.strokeStyle="#83d7ff";ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(x,260,54,0,Math.PI*2);ctx.stroke();
+ }
+ if(players[side].cannon){
+  ctx.fillStyle="#c6b08a";ctx.fillRect(x-12,175,24,10);
+  ctx.fillStyle="#292b32";ctx.fillRect(x-5,160,10,20);
+ }
+}
+
+function drawCharacter(x,y,color,icon,hp,maxHp){
+ ctx.fillStyle="#171b22";
+ ctx.beginPath();ctx.ellipse(x,y+13,13,5,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=color;
+ ctx.fillRect(x-7,y-17,14,25);
+ ctx.fillStyle="#e3bd8e";
+ ctx.beginPath();ctx.arc(x,y-23,7,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#f3e4c6";
+ ctx.font="bold 14px Arial";ctx.textAlign="center";
+ ctx.fillText(icon,x,y-31);
+ ctx.fillStyle="#151923";ctx.fillRect(x-10,y-39,20,3);
+ ctx.fillStyle="#7de19a";ctx.fillRect(x-10,y-39,20*Math.max(0,hp/maxHp),3);
+}
+
+function drawMonster(m){
+ const s=MONSTER[m.type];
+ ctx.fillStyle="#1b1a23";
+ ctx.beginPath();ctx.ellipse(m.x,m.y+12,15,6,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=s.color;
+ ctx.beginPath();ctx.arc(m.x,m.y-7,m.type==="giant"?17:11,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#fff1cf";
+ ctx.font="15px Arial";ctx.textAlign="center";
+ ctx.fillText(s.icon,m.x,m.y-5);
+ ctx.fillStyle="#1b1920";ctx.fillRect(m.x-13,m.y-30,26,4);
+ ctx.fillStyle="#e96c63";
+ ctx.fillRect(m.x-13,m.y-30,26*Math.max(0,m.hp/m.maxHp),4);
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ drawBackground();
+ drawCastle(75,0,players[0].hp);
+ drawCastle(1025,1,players[1].hp);
+
+ // Nest spawning glow.
+ const glow=ctx.createRadialGradient(550,285,5,550,285,65);
+ glow.addColorStop(0,"#bb71dc55");
+ glow.addColorStop(1,"#bb71dc00");
+ ctx.fillStyle=glow;ctx.fillRect(475,210,150,150);
+
+ monsters.forEach(drawMonster);
+
+ units.forEach(u=>{
+  const s=UNIT[u.type];
+  drawCharacter(u.x,u.y,
+   u.side===0?s.color:"#e87970",
+   s.icon,u.hp,u.maxHp);
+ });
+
+ projectiles.forEach(p=>{
+  ctx.fillStyle=p.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=p.color;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-7,p.y+5);ctx.stroke();
+ });
+
+ particles.forEach(p=>{
+  ctx.globalAlpha=Math.max(0,p.life/p.max);
+  ctx.fillStyle=p.color;
+  ctx.fillRect(p.x,p.y,4,4);
+  ctx.globalAlpha=1;
+ });
+
+ if(gameClock-lastEagleMessage<2&&lastEagleMessage>0){
+  ctx.font="bold 25px Georgia";ctx.textAlign="center";
+  ctx.fillStyle="#fff0c8";
+  ctx.fillText("🦅 MONSTER BOSS!",550,80);
+ }
+}
+
+// =====================================
+// HUD
+// =====================================
+function updateHUD(){
+ const a=players[0],b=players[1];
+ $("bluehp").textContent=Math.ceil(a.hp);
+ $("redhp").textContent=Math.ceil(b.hp);
+ $("bluebar").style.width=a.hp+"%";
+ $("redbar").style.width=b.hp+"%";
+ $("bluekills").textContent=a.kills;
+ $("redkills").textContent=b.kills;
+ $("bluedamage").textContent=Math.round(a.damage);
+ $("reddamage").textContent=Math.round(b.damage);
+ $("blueunits").textContent=a.deployed;
+ $("redunits").textContent=b.deployed;
+ $("monsterCount").textContent=monsters.length;
+ $("nestbar").style.width=(nestHealth)+"%";
+ $("clearBtn").disabled=!started||players[activePlayer].cleared;
+}
+
+function updateTimer(){
+ const s=Math.max(0,Math.ceil(timeLeft));
+ $("timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+
+ String(s%60).padStart(2,"0");
+}
+
+// =====================================
+// MAIN GAME LOOP
+// =====================================
+function loop(now){
+ if(!started||ended)return;
+ const dt=Math.min(now-lastTime,50);
+ lastTime=now;
+ timeLeft-=dt/1000;
+ gameClock+=dt/1000;
+
+ if(timeLeft<=0){
+  timeLeft=0;updateTimer();endGame();return;
+ }
+
+ spawnTimer+=dt;
+ if(spawnTimer>=4000){
+  spawnTimer-=4000;
+  spawnMonster();
+ }
+
+ eagleTimer+=dt;
+ if(eagleTimer>=30000){
+  eagleTimer=0;
+  eagleEvent();
+ }
+
+ updateUnits(now,dt);
+ if(ended)return;
+ updateMonsters(now,dt);
+ if(ended)return;
+ updateProjectiles(dt);
+ updateCannons(now);
+ updateParticles(dt);
+
+ units=units.filter(u=>!u.dead&&u.hp>0);
+ monsters=monsters.filter(m=>!m.dead&&m.hp>0);
+
+ updateTimer();
+ updateHUD();
+ draw();
+ requestAnimationFrame(loop);
+}
+
+// =====================================
+// GAME END AND SCORING
+// =====================================
+function endGame(){
+ if(ended)return;
+ ended=true;started=false;
+ $("endOverlay").classList.remove("hidden");
+
+ const a=players[0],b=players[1];
+ const categories=[
+  {name:"Monsters defeated",a:a.kills,b:b.kills},
+  {name:"Enemy castle damage",a:Math.round(a.damage),b:Math.round(b.damage)},
+  {name:"Remaining castle HP",a:Math.ceil(a.hp),b:Math.ceil(b.hp)}
+ ];
+ let awins=0,bwins=0;
+ let html="<p><b>FINAL RESULTS</b></p>";
+ categories.forEach(c=>{
+  const winner=c.a===c.b?"DRAW":c.a>c.b?"PLAYER 1":"PLAYER 2";
+  if(c.a>c.b)awins++;
+  if(c.b>c.a)bwins++;
+  html+="<p>"+c.name+":<br>🔵 "+c.a+" — 🔴 "+c.b+
+   "<br><span style='color:#f2ce83'>Category winner: "+winner+"</span></p>";
+ });
+ let champion=awins===bwins?"DRAW":awins>bwins?"BLUE KINGDOM":"RED KINGDOM";
+ html+="<hr><h2 style='color:#f1cb7d;text-align:center'>"+champion+"</h2>";
+ html+="<p style='text-align:center'>Category victories: Blue "+awins+" · Red "+bwins+"</p>";
+ html+="<p style='font-size:12px;color:#c8bba5'>Each category is counted separately. The kingdom winning the most categories is the overall champion.</p>";
+ $("result").innerHTML=html;
+ $("startBtn").disabled=true;
+ $("feedback").textContent="The battle is over!";
+ updateHUD();
+ draw();
+}
+
+// =====================================
+// OPTIONAL AUDIO
+// =====================================
+function playTone(freq,duration){
+ if(!soundOn)return;
+ try{
+  if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();
+  const osc=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+  osc.frequency.value=freq;
+  osc.type="sine";
+  gain.gain.setValueAtTime(.07,audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+  osc.connect(gain);gain.connect(audioContext.destination);
+  osc.start();osc.stop(audioContext.currentTime+duration);
+ }catch(e){}
+}
+
+function toggleSound(){
+ const music=$("music");
+ soundOn=!soundOn;
+ $("musicLabel").textContent=soundOn?"ON":"OFF";
+ if(soundOn){
+  music.volume=.3;
+  music.play().catch(()=>{});
+ }else{
+  music.pause();
+ }
+}
+
+// =====================================
+// INITIALIZATION
+// =====================================
+resetData();
+updateTimer();
+</script>
+</body>
+</html>
